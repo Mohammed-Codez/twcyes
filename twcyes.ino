@@ -2,6 +2,7 @@
 #include <Wire.h>
 #include <Adafruit_SSD1306.h>
 #include <Adafruit_GFX.h>
+#include <cstdlib>
 
 #define WIDTH 128
 #define HEIGHT 64
@@ -9,6 +10,10 @@
 #define RESET_PIN -1
 
 Adafruit_SSD1306 display(WIDTH, HEIGHT, &Wire, RESET_PIN);
+
+#define BUZZER_PIN 18
+
+#define BUZZER_DURATION 100
 
 void setup() {
   Serial.begin(115200);
@@ -20,15 +25,20 @@ void setup() {
 
   display.clearDisplay();
   display.setTextColor(WHITE);
-  display.setTextSize(0.1);
+  display.setTextSize(1);
   display.setCursor(0,0);
-  display.println("Hello,");
-  display.display();
-  display.println("World!");
-  display.display();
 }
 
 void loop() {
   // put your main code here, to run repeatedly:
+  unsigned int randomVal = random() % 256;
 
+  display.clearDisplay();
+  display.setCursor(0,0);
+  display.printf("%dHz", randomVal);
+  display.display();
+
+  tone(BUZZER_PIN, randomVal, BUZZER_DURATION);
+  delay(BUZZER_DURATION);
+  noTone(BUZZER_DURATION);
 }
