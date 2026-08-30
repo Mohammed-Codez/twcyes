@@ -1,0 +1,6 @@
+sketch.yaml
+.arduino_config.lua
+build/
+build/*
+build/**
+compile_commands.json
