@@ -7,51 +7,59 @@ template <typename T, std::size_t N, class D> class VectorBase {
 public:
   T values[N];
 
-  D operator+(const VectorBase &rhs) {
-
-    D newVectorBase;
-    for (int valueIndex = 0; valueIndex < N; valueIndex++) {
-      newVectorBase.values[valueIndex] =
-          values[valueIndex] + rhs.values[valueIndex];
+  D &operator=(const D &rhs) {
+    if (this != &rhs) {
+      delete[] values;
+      values = new T[N];
+      copy(rhs.values, rhs.values + N, values);
     }
-    return newVectorBase;
+    return *this;
   }
 
-  D operator+=(const VectorBase &rhs) { return this + rhs; }
-
-  D operator-(const VectorBase &rhs) {
-
-    D newVectorBase;
+  auto &operator+=(const D &rhs) {
     for (int valueIndex = 0; valueIndex < N; valueIndex++) {
-      newVectorBase.values[valueIndex] =
-          values[valueIndex] - rhs.values[valueIndex];
+      values[valueIndex] += rhs.values[valueIndex];
     }
-    return newVectorBase;
+    return static_cast<D &>(*this);
   }
 
-  D operator-=(const VectorBase &rhs) { return this - rhs; }
-
-  D operator*(const float &rhs) {
-
-    D newVectorBase;
-    for (int valueIndex = 0; valueIndex < N; valueIndex++) {
-      newVectorBase.values[valueIndex] = values[valueIndex] * rhs;
-    }
-    return newVectorBase;
+  friend auto operator+(D lhs, const D &rhs) {
+    D result = lhs += rhs;
+    return result;
   }
 
-  D operator*=(const float &rhs) { return this * rhs; }
-
-  D operator/(const float &rhs) {
-
-    D newVectorBase;
+  auto &operator-=(const D &rhs) {
     for (int valueIndex = 0; valueIndex < N; valueIndex++) {
-      newVectorBase.values[valueIndex] = values[valueIndex] / rhs;
+      values[valueIndex] -= rhs.values[valueIndex];
     }
-    return newVectorBase;
+    return static_cast<D &>(*this);
   }
 
-  D operator/=(const float &rhs) { return this / rhs; }
+  friend auto operator-(D lhs, const D &rhs) { return lhs -= rhs; }
+
+  auto &operator*=(const T &rhs) {
+    for (int valueIndex = 0; valueIndex < N; valueIndex++) {
+      values[valueIndex] *= rhs;
+    }
+    return static_cast<D &>(*this);
+  }
+
+  friend auto operator*(D lhs, const T &rhs) {
+    D result = lhs *= rhs;
+    return result;
+  }
+
+  auto &operator/=(const T &rhs) {
+    for (int valueIndex = 0; valueIndex < N; valueIndex++) {
+      values[valueIndex] /= rhs;
+    }
+    return static_cast<D &>(*this);
+  }
+
+  friend auto operator/(D lhs, const T &rhs) {
+    D result = lhs /= rhs;
+    return result;
+  }
 
   float magSqr() {
     float magSqr;
@@ -90,8 +98,16 @@ class Vector : public Details::VectorBase<T, N, Vector<T, N>> {};
 template <typename T>
 class Vector<T, 2> : public Details::VectorBase<T, 2, Vector<T, 2>> {
 public:
-  T x = this->values[0];
-  T y = this->values[1];
+  T &x = this->values[0];
+  T &y = this->values[1];
+
+  auto &operator=(Vector const &from) {
+    using super = Details::VectorBase<T, 2, Vector<T, 2>>;
+    super *base = this;
+    super const &from_base = from;
+    base->operator=(from_base);
+    return *this;
+  }
 
   float getRotation(Vector<T, 2> origin = Vector<T, 2>{0, 0}) {
     return atan((y - origin.y) / (x - origin.x));
@@ -110,9 +126,17 @@ public:
 template <typename T>
 class Vector<T, 3> : public Details::VectorBase<T, 3, Vector<T, 3>> {
 public:
-  T x = this->values[0];
-  T y = this->values[1];
-  T z = this->values[2];
+  T &x = this->values[0];
+  T &y = this->values[1];
+  T &z = this->values[2];
+
+  auto &operator=(Vector const &from) {
+    using super = Details::VectorBase<T, 3, Vector<T, 3>>;
+    super *base = this;
+    super const &from_base = from;
+    base->operator=(from_base);
+    return *this;
+  }
 
   float getRotationX(Vector<T, 3> origin = Vector<T, 3>{0.0f, 0.0f, 0.0f}) {
     return atan((z - origin.z) / (y - origin.y));
@@ -126,8 +150,8 @@ public:
     return atan((y - origin.y) / (x - origin.x));
   }
 
-  Vector<float, 3> getRotationVector(Vector<T, 3> origin = Vector<T, 3>(0, 0,
-                                                                        0)) {
+  Vector<float, 3> getRotationXYZ(Vector<T, 3> origin = Vector<T, 3>{0.0f, 0.0f,
+                                                                     0.0f}) {
     return Vector<float, 3>{getRotationX(origin), getRotationY(origin),
                             getRotationZ(origin)};
   }
@@ -143,11 +167,14 @@ public:
 
   Vector<T, 3> rotatedY(float theta = 0.0f,
                         Vector<T, 3> origin = Vector<T, 3>{0.0f, 0.0f, 0.0f}) {
-    return Vector<T, 3>{
-               (x - origin.x) * cos(theta) + (z - origin.z) * sin(theta),
-               y - origin.y,
-               (x - origin.x) * -sin(theta) + (z - origin.z) * cos(theta)} +
-           origin;
+    // Vector<T, 3> centered = static_cast<Vector<T, 3> &>(*this) -= origin;
+    // T newX = centered.x * float(cos(double(theta))) +
+    //          centered.z * float(sin(double(theta))) + origin.x;
+    // T newZ = centered.x * -float(sin(double(theta))) +
+    //          centered.z * float(cos(double(theta))) + origin.z;
+    //
+    // Vector<T, 3> result{newX, y, newZ};
+    return *this;
   }
 
   Vector<T, 3> rotatedZ(float theta = 0.0f,

@@ -1,17 +1,15 @@
-#include <SPI.h>
 #include <Wire.h>
 #include <Adafruit_SSD1306.h>
 #include <Adafruit_GFX.h>
 #include "Vector.hpp"
-#include <vector>
-using namespace std;
+#include <numbers>
 
 #define WIDTH 128
 #define HEIGHT 64
 #define SCREEN_ADDR 0x3C
 #define RESET_PIN -1
 
-Adafruit_SSD1306 display(WIDTH, HEIGHT, &Wire, RESET_PIN);
+Adafruit_SSD1306 display(WIDTH, HEIGHT, &Wire, -1);
 
 #define BUZZER_PIN 23
 
@@ -26,45 +24,46 @@ Adafruit_SSD1306 display(WIDTH, HEIGHT, &Wire, RESET_PIN);
 #define BUTTON_START_PIN 18
 #define BUTTON_MENU_PIN 19
 
-class Vertex {
-public:
-  Vector<float, 3> pos;
-  Vector<float, 2> uv;
-  Vector<float, 3> norm;
-};
+Vector<float, 3> points[8];
 
-vector<Vertex> vertices{};
+Vector<float, 2> projectPoint(Vector<float, 3> point) {
+  return Vector<float, 2>{
+    ((float)WIDTH / 2.0f) + (10.0f * point.x / point.z), ((float)HEIGHT / 2.0f) - (10.0f * point.y / point.z)
+  };
+}
+
+std::vector<Vector<float, 3>> vertices{};
 
 void setup() {
   Serial.begin(115200);
 
-  if (!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDR)) {
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {  // Address 0x3D for 128x64
     Serial.println(F("SSD1306 allocation failed"));
-    for (;;);  // Don't proceed, loop forever
+    for (;;);
   }
 
-  int i = 0;
+  display.display();
+  display.clearDisplay();
+
   for (float z = -1.0f; z <= 1.0f; z += 2.0f) {
     for (float y = -1.0f; y <= 1.0f; y += 2.0f) {
       for (float x = -1.0f; x <= 1.0f; x += 2.0f) {
-        vertices[i].pos = Vector<float, 3>{ x, y, z };
+        vertices.emplace_back(Vector<float, 3>{ x, y, z + 2.0f });
       }
     }
   }
-  display.display();
 }
 
-Vector<float, 2> projectPoint(Vector<float, 3> pos) {
-  return Vector<float, 2>{ (float)WIDTH / 2 - pos.x / pos.z, (float)HEIGHT / 2 - pos.y / pos.z };
-}
+
 
 void loop() {
   display.clearDisplay();
-  display.fillCircle(64, 32, 10, WHITE);
-  // for (Vertex vertex : vertices) {
-  //   Vector<float, 2> projectedPoint = projectPoint(vertex.pos);
-  //   display.drawLine((int16_t)projectedPoint.x, (int16_t)projectedPoint.y, (int16_t)projectedPoint.x, (int16_t)projectedPoint.y, WHITE);
-  //   vertex.pos = vertex.pos.rotatedXYZ(Vector<float, 3>{ 0.1f, 0.1f, 0.1f });
-  // }
+  for (auto vertex : vertices) {
+    Vector<float, 2> projectedPoint{ projectPoint(vertex) };
+    display.drawCircle((int16_t)(projectedPoint.x), (int16_t)(projectedPoint.y), 1, WHITE);
+    Serial.println((vertex - Vector<float, 3>{ 0.0f, 0.0f, -1.0f }).z);
+    // Serial.println(vertex.z);
+  }
   display.display();
+  // tone(BUZZER_PIN, 10, 1000);
 }
